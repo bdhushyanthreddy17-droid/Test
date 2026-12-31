@@ -1,0 +1,6 @@
+{
+  "name": "Raithu Seva",
+  "description": "Telugu + English farmer companion app for Andhra Pradesh with Crop Doctor leaf disease check and Tractor, Harvester, Sprayer & Labour booking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

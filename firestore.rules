@@ -1,0 +1,296 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helpers
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_.-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function userDocPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function productDocPath(productId) {
+      return /databases/$(database)/documents/products/$(productId);
+    }
+
+    function isRegisteredFarmer(uid) {
+      return exists(userDocPath(uid)) && get(userDocPath(uid)).data.role == 'FARMER';
+    }
+
+    // --- Validation Functions (1:1 with firebase-blueprint.json) ---
+
+    function isValidUserProfile(data, pathUserId) {
+      return data.keys().hasAll([
+          'userId', 'fullName', 'role', 'mobileNumber', 'village',
+          'aadhaarVerified', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'fullName', 'role', 'mobileNumber', 'village',
+          'aadhaarLast4', 'aadhaarHash', 'aadhaarVerified', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == pathUserId
+        && isNonEmptyString(data.fullName, 100)
+        && data.role in ['FARMER', 'BUYER']
+        && data.mobileNumber is string
+        && data.mobileNumber.matches('^[6-9][0-9]{9}$')
+        && isNonEmptyString(data.village, 120)
+        && data.aadhaarVerified is bool
+        && (!( 'aadhaarLast4' in data ) || (data.aadhaarLast4 is string && (data.aadhaarLast4 == '' || data.aadhaarLast4.matches('^[0-9]{4}$'))))
+        && (!( 'aadhaarHash' in data ) || (data.aadhaarHash is string && (data.aadhaarHash == '' || data.aadhaarHash.matches('^[a-f0-9]{64}$'))))
+        && (data.aadhaarVerified == false || (
+          'aadhaarLast4' in data && data.aadhaarLast4.matches('^[0-9]{4}$')
+          && 'aadhaarHash' in data && data.aadhaarHash.matches('^[a-f0-9]{64}$')
+        ))
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLoginLog(data, pathUserId) {
+      return data.keys().hasAll([
+          'userId', 'authMethod', 'maskedAadhaar', 'aadhaarHash',
+          'maskedMobile', 'otpVerified', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'authMethod', 'maskedAadhaar', 'aadhaarHash',
+          'maskedMobile', 'otpVerified', 'createdAt'
+        ])
+        && data.userId == pathUserId
+        && data.authMethod == 'AADHAAR_MOBILE_OTP'
+        && data.maskedAadhaar is string
+        && data.maskedAadhaar.matches('^XXXX-XXXX-[0-9]{4}$')
+        && data.aadhaarHash is string
+        && data.aadhaarHash.matches('^[a-f0-9]{64}$')
+        && data.maskedMobile is string
+        && data.maskedMobile.matches('^XXXXXX[0-9]{4}$')
+        && data.otpVerified == true
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidMarketProduct(data) {
+      return data.keys().hasAll([
+          'farmerId', 'farmerName', 'cropCategory', 'title',
+          'pricePerKg', 'quantityKg', 'village', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'farmerId', 'farmerName', 'cropCategory', 'title', 'titleTe',
+          'pricePerKg', 'quantityKg', 'village', 'status', 'description',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.farmerId)
+        && isNonEmptyString(data.farmerName, 100)
+        && data.cropCategory in ['PADDY', 'MIRCHI', 'MANGO', 'OTHER']
+        && isNonEmptyString(data.title, 120)
+        && isOptionalString(data, 'titleTe', 120)
+        && data.pricePerKg is number
+        && data.pricePerKg > 0
+        && data.pricePerKg <= 100000
+        && data.quantityKg is int
+        && data.quantityKg >= 0
+        && data.quantityKg <= 1000000
+        && isNonEmptyString(data.village, 120)
+        && data.status in ['AVAILABLE', 'SOLD_OUT']
+        && isOptionalString(data, 'description', 500)
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMarketOrder(data) {
+      return data.keys().hasAll([
+          'buyerId', 'buyerName', 'farmerId', 'productId', 'productTitle',
+          'cropCategory', 'quantityKg', 'unitPrice', 'totalAmount',
+          'deliveryVillage', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'buyerId', 'buyerName', 'farmerId', 'productId', 'productTitle',
+          'cropCategory', 'quantityKg', 'unitPrice', 'totalAmount',
+          'deliveryVillage', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.buyerId)
+        && isNonEmptyString(data.buyerName, 100)
+        && isValidId(data.farmerId)
+        && isValidId(data.productId)
+        && isNonEmptyString(data.productTitle, 120)
+        && data.cropCategory in ['PADDY', 'MIRCHI', 'MANGO', 'OTHER']
+        && data.quantityKg is int
+        && data.quantityKg > 0
+        && data.quantityKg <= 100000
+        && data.unitPrice is number
+        && data.unitPrice > 0
+        && data.unitPrice <= 100000
+        && data.totalAmount is number
+        && data.totalAmount > 0
+        && data.totalAmount <= 100000000
+        && data.totalAmount >= (data.quantityKg * data.unitPrice) - 0.01
+        && data.totalAmount <= (data.quantityKg * data.unitPrice) + 0.01
+        && isNonEmptyString(data.deliveryVillage, 120)
+        && data.status in ['PLACED', 'CONFIRMED', 'COMPLETED', 'CANCELLED']
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules ---
+
+    // 1. User profiles: strictly private per userId (no cross-user reads or role escalation)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'mobileNumber', 'village',
+          'aadhaarLast4', 'aadhaarHash', 'aadhaarVerified', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 1b. Immutable append-only Aadhaar-linked mobile OTP login audit logs
+      match /loginLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId)
+          && isValidId(logId)
+          && isValidLoginLog(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // 2. Farmer produce catalog (no PII): signed-in users may view AVAILABLE listings or their own;
+    //    only registered FARMER accounts may create and manage their own listings.
+    match /products/{productId} {
+      allow get: if isSignedIn()
+        && isValidId(productId)
+        && (existing().status == 'AVAILABLE' || existing().farmerId == request.auth.uid);
+
+      allow list: if isSignedIn()
+        && (resource.data.status == 'AVAILABLE' || resource.data.farmerId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && isValidId(productId)
+        && incoming().farmerId == request.auth.uid
+        && isRegisteredFarmer(request.auth.uid)
+        && isValidMarketProduct(incoming());
+
+      allow update: if isSignedIn()
+        && isValidId(productId)
+        && existing().farmerId == request.auth.uid
+        && isValidMarketProduct(incoming())
+        && incoming().farmerId == existing().farmerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'farmerName', 'cropCategory', 'title', 'titleTe',
+          'pricePerKg', 'quantityKg', 'village', 'status', 'description', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn()
+        && isValidId(productId)
+        && existing().farmerId == request.auth.uid;
+    }
+
+    // 3. Buyer orders: visible & actionable strictly to owning buyerId or receiving farmerId
+    match /orders/{orderId} {
+      allow get: if isSignedIn()
+        && isValidId(orderId)
+        && (existing().buyerId == request.auth.uid || existing().farmerId == request.auth.uid);
+
+      allow list: if isSignedIn()
+        && (resource.data.buyerId == request.auth.uid || resource.data.farmerId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && isValidId(orderId)
+        && incoming().buyerId == request.auth.uid
+        && incoming().farmerId != request.auth.uid
+        && incoming().status == 'PLACED'
+        && exists(userDocPath(request.auth.uid))
+        && exists(productDocPath(incoming().productId))
+        && get(productDocPath(incoming().productId)).data.status == 'AVAILABLE'
+        && incoming().farmerId == get(productDocPath(incoming().productId)).data.farmerId
+        && incoming().cropCategory == get(productDocPath(incoming().productId)).data.cropCategory
+        && incoming().unitPrice == get(productDocPath(incoming().productId)).data.pricePerKg
+        && incoming().quantityKg <= get(productDocPath(incoming().productId)).data.quantityKg
+        && isValidMarketOrder(incoming());
+
+      allow update: if isSignedIn()
+        && isValidId(orderId)
+        && !(existing().status in ['COMPLETED', 'CANCELLED'])
+        && isValidMarketOrder(incoming())
+        && incoming().buyerId == existing().buyerId
+        && incoming().farmerId == existing().farmerId
+        && incoming().productId == existing().productId
+        && incoming().productTitle == existing().productTitle
+        && incoming().cropCategory == existing().cropCategory
+        && incoming().quantityKg == existing().quantityKg
+        && incoming().unitPrice == existing().unitPrice
+        && incoming().totalAmount == existing().totalAmount
+        && incoming().buyerName == existing().buyerName
+        && incoming().deliveryVillage == existing().deliveryVillage
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && (
+          (existing().buyerId == request.auth.uid
+            && existing().status == 'PLACED'
+            && incoming().status == 'CANCELLED')
+          ||
+          (existing().farmerId == request.auth.uid
+            && (
+              (existing().status == 'PLACED' && incoming().status in ['CONFIRMED', 'CANCELLED'])
+              ||
+              (existing().status == 'CONFIRMED' && incoming().status in ['COMPLETED', 'CANCELLED'])
+            ))
+        );
+
+      allow delete: if isSignedIn()
+        && isValidId(orderId)
+        && existing().buyerId == request.auth.uid
+        && existing().status == 'PLACED';
+    }
+  }
+}

@@ -1,0 +1,238 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private farmer or buyer profile linked to Firebase Google Sign-In UID.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID matching the document path ID."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full display name of the farmer or buyer."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["FARMER", "BUYER"],
+          "description": "Marketplace account role. Immutable after creation."
+        },
+        "mobileNumber": {
+          "type": "string",
+          "description": "10-digit Indian mobile number (private, owner-only)."
+        },
+        "village": {
+          "type": "string",
+          "description": "Village or town in Andhra Pradesh (default Tirupati, Andhra Pradesh)."
+        },
+        "aadhaarLast4": {
+          "type": "string",
+          "description": "Optional last 4 digits of Aadhaar for masked display only."
+        },
+        "aadhaarHash": {
+          "type": "string",
+          "description": "Optional salted SHA-256 hash of Aadhaar. Raw Aadhaar is never stored."
+        },
+        "aadhaarVerified": {
+          "type": "boolean",
+          "description": "Whether the local Aadhaar + mobile OTP preview flow was completed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["userId", "fullName", "role", "mobileNumber", "village", "aadhaarVerified", "createdAt", "updatedAt"]
+    },
+    "MarketProduct": {
+      "title": "Marketplace Product",
+      "description": "Farmer produce listing (paddy, mirchi, mango, or other). Contains no private PII.",
+      "type": "object",
+      "properties": {
+        "farmerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the farmer who owns this listing."
+        },
+        "farmerName": {
+          "type": "string",
+          "description": "Public display name of the farmer or farm."
+        },
+        "cropCategory": {
+          "type": "string",
+          "enum": ["PADDY", "MIRCHI", "MANGO", "OTHER"],
+          "description": "Crop category supporting paddy, mirchi, mango, and other produce."
+        },
+        "title": {
+          "type": "string",
+          "description": "Product title in English (e.g. BPT Sona Masoori Paddy)."
+        },
+        "titleTe": {
+          "type": "string",
+          "description": "Optional product title in Telugu."
+        },
+        "pricePerKg": {
+          "type": "number",
+          "description": "Price per kilogram in INR (> 0)."
+        },
+        "quantityKg": {
+          "type": "integer",
+          "description": "Available quantity in kilograms (>= 0)."
+        },
+        "village": {
+          "type": "string",
+          "description": "Pickup village/town near Tirupati, Andhra Pradesh."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["AVAILABLE", "SOLD_OUT"],
+          "description": "Listing availability status."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional quality, harvest, or variety notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the listing was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the listing was last updated."
+        }
+      },
+      "required": ["farmerId", "farmerName", "cropCategory", "title", "pricePerKg", "quantityKg", "village", "status", "createdAt", "updatedAt"]
+    },
+    "MarketOrder": {
+      "title": "Marketplace Order",
+      "description": "Buyer purchase order visible only to the buyer and the product's farmer.",
+      "type": "object",
+      "properties": {
+        "buyerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the buyer."
+        },
+        "buyerName": {
+          "type": "string",
+          "description": "Display name of the buyer."
+        },
+        "farmerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the farmer matching the referenced product."
+        },
+        "productId": {
+          "type": "string",
+          "description": "Document ID of the referenced product in /products."
+        },
+        "productTitle": {
+          "type": "string",
+          "description": "Snapshot of the product title at order time."
+        },
+        "cropCategory": {
+          "type": "string",
+          "enum": ["PADDY", "MIRCHI", "MANGO", "OTHER"],
+          "description": "Crop category matching the referenced product."
+        },
+        "quantityKg": {
+          "type": "integer",
+          "description": "Ordered quantity in kilograms (> 0)."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "Unit price per kg in INR matching product.pricePerKg."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Total order value in INR (quantityKg * unitPrice)."
+        },
+        "deliveryVillage": {
+          "type": "string",
+          "description": "Buyer delivery village or pickup note."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PLACED", "CONFIRMED", "COMPLETED", "CANCELLED"],
+          "description": "Order lifecycle status with terminal locks on COMPLETED and CANCELLED."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the order was placed."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the order status was last updated."
+        }
+      },
+      "required": ["buyerId", "buyerName", "farmerId", "productId", "productTitle", "cropCategory", "quantityKg", "unitPrice", "totalAmount", "deliveryVillage", "status", "createdAt", "updatedAt"]
+    },
+    "LoginLog": {
+      "title": "Aadhaar Mobile OTP Login Log",
+      "description": "Append-only immutable audit entry for a verified Aadhaar-linked mobile OTP login. Stores only masked identifiers and SHA-256 hash — never raw Aadhaar or raw mobile.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID matching the parent /users/{userId} path."
+        },
+        "authMethod": {
+          "type": "string",
+          "enum": ["AADHAAR_MOBILE_OTP"],
+          "description": "Authentication verification method used for the login."
+        },
+        "maskedAadhaar": {
+          "type": "string",
+          "description": "Masked Aadhaar format XXXX-XXXX-1234 only."
+        },
+        "aadhaarHash": {
+          "type": "string",
+          "description": "Salted 64-character lowercase hex SHA-256 hash of Aadhaar."
+        },
+        "maskedMobile": {
+          "type": "string",
+          "description": "Masked mobile format XXXXXX1234 only."
+        },
+        "otpVerified": {
+          "type": "boolean",
+          "description": "Must be true when persisted."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the verified login occurred."
+        }
+      },
+      "required": ["userId", "authMethod", "maskedAadhaar", "aadhaarHash", "maskedMobile", "otpVerified", "createdAt"]
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private farmer and buyer profile documents, strictly scoped to the owning userId."
+    },
+    "/users/{userId}/loginLogs/{logId}": {
+      "schema": { "$ref": "#/entities/LoginLog" },
+      "description": "Append-only immutable Aadhaar-linked mobile OTP login audit records accessible only to the owning userId."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/MarketProduct" },
+      "description": "Farmer produce listings (paddy, mirchi, mango, other). Signed-in users may list AVAILABLE items or their own listings; only farmers may create and edit their own."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/MarketOrder" },
+      "description": "Buyer purchase orders accessible only to the owning buyerId or receiving farmerId."
+    }
+  }
+}

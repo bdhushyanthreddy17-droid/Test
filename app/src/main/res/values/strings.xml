@@ -1,0 +1,36 @@
+<resources>
+    <string name="app_name">Raithu Seva</string>
+    <string name="app_name_te">రైతు సేవ</string>
+    <string name="greeting_morning">నమస్కారం రైతు మిత్రమా!</string>
+    <string name="greeting_subtitle">Welcome back • AP Farmer Helper</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_doctor">Crop Doctor</string>
+    <string name="nav_booking">Booking</string>
+    <string name="nav_my_bookings">My Bookings</string>
+    <string name="home_card_doctor_title">Crop Doctor</string>
+    <string name="home_card_doctor_title_te">పంట డాక్టర్</string>
+    <string name="home_card_doctor_desc">Check leaf disease &amp; get spray guide • ఆకు ఫోటో ద్వారా వ్యాధి తెలుసుకోండి</string>
+    <string name="home_card_booking_title">Book Tractor / Labour</string>
+    <string name="home_card_booking_title_te">ట్రాక్టర్ / కూలీలు బుకింగ్</string>
+    <string name="home_card_booking_desc">Nearby tractor, harvester, sprayer &amp; workers • సమీపంలో బుక్ చేయండి</string>
+    <string name="doctor_screen_title">Crop Doctor • పంట డాక్టర్</string>
+    <string name="doctor_upload_photo">Upload Leaf Photo • ఆకు ఫోటో తీయండి / ఎంచుకోండి</string>
+    <string name="doctor_change_photo">Change Photo • ఫోటో మార్చండి</string>
+    <string name="doctor_try_sample">Try Sample Leaf • నమూనా ఆకు</string>
+    <string name="doctor_select_crop">Select Crop • పంటను ఎంచుకోండి</string>
+    <string name="doctor_check_button">Check Disease • వ్యాధిని తనిఖీ చేయండి</string>
+    <string name="doctor_warning_title">Important Warning • ముఖ్య గమనిక</string>
+    <string name="doctor_warning_body">Sample result only. Please confirm with your local Agriculture Officer / Rythu Bharosa Kendra (RBK) before spraying.\nమందు పిచికారీ చేసే ముందు మీ స్థానిక వ్యవసాయ అధికారి / RBK ని సంప్రదించి నిర్ధారించుకోండి.</string>
+    <string name="booking_screen_title">Booking • బుకింగ్ సేవలు</string>
+    <string name="booking_search_hint">Search village name • గ్రామం పేరు వెతకండి</string>
+    <string name="booking_add_owner">Add My Tractor / Labour</string>
+    <string name="booking_add_owner_te">నా ట్రాక్టర్ / కూలీలు చేర్చండి</string>
+    <string name="booking_call">Call • కాల్</string>
+    <string name="booking_whatsapp">WhatsApp</string>
+    <string name="booking_book_now">Book Now • బుక్ చేయండి</string>
+    <string name="booking_available_today">Available Today • నేడు ఉంది</string>
+    <string name="booking_not_available">Busy Today • నేడు లేదు</string>
+    <string name="my_bookings_title">My Bookings • నా బుకింగ్‌లు</string>
+    <string name="my_bookings_empty_title">No bookings yet • బుకింగ్‌లు లేవు</string>
+    <string name="my_bookings_empty_desc">Book a tractor, harvester, sprayer or labour for your farm and see it here.\nమీ పొలం కోసం ట్రాక్టర్ లేదా కూలీలను బుక్ చేస్తే ఇక్కడ కనిపిస్తాయి.</string>
+</resources>
